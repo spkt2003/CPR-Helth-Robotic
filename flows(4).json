@@ -1,0 +1,313 @@
+[
+    {
+        "id": "tab_cpr_game",
+        "type": "tab",
+        "label": "CPR Training Game",
+        "disabled": false,
+        "info": "CPR Training Game with 1P/2P modes"
+    },
+    {
+        "id": "cpr_animation",
+        "type": "ui_template",
+        "z": "tab_cpr_game",
+        "group": "ui_group_cpr_animation",
+        "name": "CPR Animation",
+        "order": 1,
+        "width": "24",
+        "height": "30",
+        "format": "<style>\n  .cpr-main-animation {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    height: 880px;\n    background: #4D67FF;\n    border-radius: 12px;\n    overflow: hidden;\n    padding: 20px;\n    position: relative;\n  }\n  .cpr-main-gif,\n  .cpr-win-image,\n  .cpr-lose-image,\n  .cpr-mainpage-image {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n    display: none;\n    border-radius: 12px;\n    background: #4D67FF;\n    position: absolute;\n    top: 0; left: 0;\n  }\n  .cpr-main-waiting {\n    color: #fff;\n    font-size: 32px;\n    font-weight: bold;\n    text-align: center;\n    display: none;\n    position: absolute;\n    top: 50%; left: 50%;\n    transform: translate(-50%, -50%);\n  }\n</style>\n<div class=\"cpr-main-animation\">\n  <img id=\"cprMainGif\" class=\"cpr-main-gif\" src=\"https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWViOWZjMGxkNThwMTQ5cW9ldTRzdTY1ODE3Nmw4cjRvb3htajl6dSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/2FpSiQvLSDuPC/giphy.gif\" alt=\"CPR Animation\">\n  <img id=\"cprWinImage\" class=\"cpr-win-image\" src=\"https://media.discordapp.net/attachments/861086165594275840/1427257993472381059/image.png?ex=68f02f56&is=68eeddd6&hm=6bb3ddfc71e798dd6879fa4d267becd49faf091095aa05140288cfbd046a8056&=&format=webp&quality=lossless\" alt=\"Win Image\">\n  <img id=\"cprLoseImage\" class=\"cpr-lose-image\" src=\"https://media.discordapp.net/attachments/861086165594275840/1427258031430959105/image.png?ex=68f02f5f&is=68eedddf&hm=ef22ca6e1ad9de6e40996083dc871c64e12e83b0cfef075a07d3ff4f2b92a742&=&format=webp&quality=lossless\" alt=\"Lose Image\">\n  <img id=\"cprMainPageImage\" class=\"cpr-mainpage-image\" src=\"https://media.discordapp.net/attachments/861086165594275840/1427269494300213300/image.png?ex=68f03a0c&is=68eee88c&hm=8fcc10db5684ff0d48e7014cba0cfb5aa6ef6572c9be31f9bd2f0e3e360407ff&=&format=webp&quality=lossless\" alt=\"Main Page\">\n  <div id=\"cprMainWaiting\" class=\"cpr-main-waiting\">waiting...</div>\n</div>\n<script>\n  (function(scope) {\n    const gif = document.getElementById('cprMainGif');\n    const winImage = document.getElementById('cprWinImage');\n    const loseImage = document.getElementById('cprLoseImage');\n    const mainPageImage = document.getElementById('cprMainPageImage');\n    const waitingText = document.getElementById('cprMainWaiting');\n    let currentState = 'mainpage';\n    let finished = false;\n\n    function setState(state) {\n      currentState = state;\n      gif.style.display = 'none';\n      winImage.style.display = 'none';\n      loseImage.style.display = 'none';\n      mainPageImage.style.display = 'none';\n      waitingText.style.display = 'none';\n\n      if (state === 'win') {\n        finished = true;\n        winImage.style.display = 'block';\n      } else if (state === 'lose') {\n        finished = true;\n        loseImage.style.display = 'block';\n      } else if ((state === 'green' || state === 'playing') && !finished) {\n        gif.style.display = 'block';\n        gif.src = gif.src; // Restart GIF\n      } else if (state === 'red' && !finished) {\n        // Do NOT show the waiting blue box for red.\n        // Keep UI unchanged here — red-only handling is done in the watcher below.\n        // leave displays hidden so caller can choose mainpage/playing as needed\n      } else if (state === 'mainpage') {\n        mainPageImage.style.display = 'block';\n      } else {\n        mainPageImage.style.display = 'block';\n      }\n    }\n\n    setState('mainpage');\n\n    scope.$watch('msg', function(msg) {\n      // Prioritize game_state\n      if (msg && msg.topic === 'game_state' && msg.payload) {\n        const gameState = msg.payload;\n        if (gameState.status === 'success') {\n          setState('win');\n        } else if (gameState.status === 'failed') {\n          setState('lose');\n        } else if (gameState.status === 'playing') {\n          finished = false;\n          setState('playing');\n        } else if (gameState.status === 'idle') {\n          finished = false;\n          setState('mainpage');\n        } else {\n          setState('mainpage');\n        }\n      } else if (!finished && msg && msg.topic === 'led_status' && msg.payload) {\n        const led = msg.payload;\n        // Only react to live LED feedback when the UI is already in 'playing' state.\n        // This ensures the main page image stays shown while idle (before เริ่มเกม).\n        if (currentState === 'playing') {\n          if (led.red > 0) {\n            setState('red');\n          } else if (led.green > 0) {\n            setState('green');\n          } else {\n            setState('playing');\n          }\n        } else {\n          // If not playing, always show main page regardless of LED (no blue box on red)\n          setState('mainpage');\n        }\n      }\n    });\n  })(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 640,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "cam_template",
+        "type": "ui_template",
+        "z": "tab_cpr_game",
+        "group": "ui_group_game_cam",
+        "name": "Camera + LED Tracking (Single-Color G→Y→R)",
+        "order": 1,
+        "width": "24",
+        "height": "20",
+        "format": "<style>\n  .cam-wrap{display:grid;grid-template-columns:1fr;gap:12px}\n  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n  .controls select,.controls button{padding:6px 10px;border-radius:8px;border:1px solid #444;background:#111;color:#eee}\n  .controls .chk{display:flex;gap:6px;align-items:center;padding:4px 8px;border-radius:8px;background:#111;border:1px solid #444;color:#eee}\n  .pill{padding:4px 8px;border-radius:12px;background:#222;font-size:12px}\n  canvas,video{width:100%;max-width:100%;border-radius:12px;background:#000}\n  .statbar{display:flex;gap:12px;flex-wrap:wrap}\n</style>\n<div class=\"cam-wrap\">\n  <div class=\"controls\">\n    <label>Camera:</label>\n    <select id=\"cameraSelect\"></select>\n    <label>Resolution:</label>\n    <select id=\"resSelect\">\n      <option value=\"1920x1080\">1920×1080</option>\n      <option value=\"1280x720\" selected>1280×720</option>\n      <option value=\"640x480\">640×480</option>\n    </select>\n    <button id=\"startBtn\">Start Camera</button>\n    <button id=\"stopBtn\">Stop</button>\n    <span class=\"pill\" id=\"statusTxt\">idle</span>\n  </div>\n  <canvas id=\"view\"></canvas>\n</div>\n<div class=\"statbar\">\n  <span class=\"pill\" id=\"fpsTxt\">FPS: -</span>\n  <span class=\"pill\" id=\"resTxt\">Stream: -</span>\n  <span class=\"pill\" id=\"hitTxt\">R:0 G:0 Y:0 (SEL:-)</span>\n</div>\n<canvas id=\"proc\" width=\"320\" height=\"240\" style=\"display:none\"></canvas>\n<script>\n(function(scope){\n  const camSel = document.getElementById('cameraSelect');\n  const resSel = document.getElementById('resSelect');\n  const startBtn = document.getElementById('startBtn');\n  const stopBtn = document.getElementById('stopBtn');\n  const statusTxt = document.getElementById('statusTxt');\n  const fpsTxt = document.getElementById('fpsTxt');\n  const resTxt = document.getElementById('resTxt');\n  const hitTxt = document.getElementById('hitTxt');\n  const view = document.getElementById('view');\n  const proc = document.getElementById('proc');\n  const pctx = proc.getContext('2d', { willReadFrequently: true });\n  const vctx = view.getContext('2d');\n\n  let stream=null, video=null, running=false, lastTS=0, fps=0;\n  let lastSend=0, sendInterval=100;\n  let selectedDeviceId = null;\n  let selectedRes = '1280x720';\n\n  // --- Single-color model params ---\n  const MIN_AREA = 6;         // ตัดคอมโพเนนท์จิ๋ว (#cells) - ปรับได้\n  const RED_STREAK_REQ = 3;   // แดงต้องติดกันอย่างน้อย N เฟรม\n  let redStreak = 0;          // ตัวนับเฟรมของสีแดง\n\n  function status(s){ statusTxt.textContent = s; }\n  function parseRes(v){ const [w,h]=v.split('x').map(n=>parseInt(n,10)); return {w,h}; }\n\n  async function listCams(){\n    try{\n      const devs = await navigator.mediaDevices.enumerateDevices();\n      const cams = devs.filter(d=>d.kind==='videoinput');\n      camSel.innerHTML = '';\n      cams.forEach((d,i)=>{ const opt=document.createElement('option'); opt.value=d.deviceId; opt.textContent=d.label||('Camera '+(i+1)); camSel.appendChild(opt); });\n      if (cams[0]){ camSel.value=cams[0].deviceId; selectedDeviceId=camSel.value; }\n    }catch(e){ console.error(e); status('enumerate failed'); }\n  }\n\n  async function start(){\n    await stop();\n    const {w,h} = parseRes(resSel.value);\n    const constraints = { video:{ deviceId: selectedDeviceId?{exact:selectedDeviceId}:undefined, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:60,max:60} }, audio:false };\n    try{ stream = await navigator.mediaDevices.getUserMedia(constraints); }\n    catch(e){ const fb={ video:{ deviceId: selectedDeviceId?{exact:selectedDeviceId}:undefined, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:30,max:30} }, audio:false }; stream = await navigator.mediaDevices.getUserMedia(fb); }\n    video = document.createElement('video'); video.srcObject=stream; video.muted=true; video.playsInline=true; await video.play();\n\n    const sw = video.videoWidth || w; const sh = video.videoHeight || h;\n    view.width = sw; view.height = sh;\n    const scale = Math.max(1, Math.round(Math.min(sw,sh)/320));\n    proc.width = Math.floor(sw/scale); proc.height = Math.floor(sh/scale);\n\n    fps=0; lastTS=performance.now(); running=true; status('running');\n    resTxt.textContent = `Stream: ${sw}×${sh}`;\n\n    const draw = (ts)=>{\n      if(!running) return;\n      vctx.drawImage(video, 0, 0, view.width, view.height);\n      pctx.drawImage(video, 0, 0, proc.width, proc.height);\n\n      const result = detectColorsSingle();\n      drawMarkers(result, sw/proc.width, sh/proc.height);\n\n      const dt = ts - lastTS; if (dt>0){ fps = 1000/dt; }\n      lastTS = ts; fpsTxt.textContent = 'FPS: ' + fps.toFixed(1);\n      hitTxt.textContent = `R:${result.counts.r} G:${result.counts.g} Y:${result.counts.y} (SEL:${(result.selected||'-').toUpperCase()})`;\n\n      const now = performance.now();\n      if (now - lastSend > sendInterval){\n        lastSend = now;\n        scope.send({\n          topic: 'led_status',\n          payload: {\n            red: result.counts.r,\n            green: result.counts.g,\n            yellow: result.counts.y,\n            timestamp: Date.now()\n          }\n        });\n      }\n\n      if ('requestVideoFrameCallback' in video){ video.requestVideoFrameCallback(()=>draw(performance.now())); }\n      else { setTimeout(()=>draw(performance.now()), 1000/60); }\n    };\n\n    if ('requestVideoFrameCallback' in video){ video.requestVideoFrameCallback(()=>draw(performance.now())); }\n    else { setTimeout(()=>draw(performance.now()), 1000/60); }\n  }\n\n  function drawMarkers(result, sx, sy){\n    vctx.lineWidth = 3; vctx.font = '16px sans-serif'; vctx.textBaseline='top';\n    const palette = { red:'#ff3b30', green:'#34c759', yellow:'#ffd60a' };\n    const sel = result.selected;\n    if (!sel) return;\n    const data = result[sel] || {centers:[]};\n    const color = palette[sel];\n    (data.centers||[]).forEach(pt=>{\n      const x = pt.x * sx, y = pt.y * sy;\n      vctx.beginPath(); vctx.strokeStyle = color; vctx.fillStyle = color;\n      vctx.arc(x, y, 12, 0, Math.PI*2); vctx.stroke();\n      vctx.fillRect(x+14, y-8, 8, 16);\n      vctx.fillText(sel.toUpperCase(), x+26, y-8);\n    });\n  }\n\n  function detectColorsSingle(){\n    const w=proc.width, h=proc.height; const d=pctx.getImageData(0,0,w,h).data;\n    const step=2, cell=8; const gx=Math.ceil(w/cell), gy=Math.ceil(h/cell);\n\n    // color thresholds\n    const vcut = 150, deltaDom = 20, yellowBlueGap = 50, yellowRGDiff = 45;\n    const occ={ red:new Uint8Array(gx*gy), green:new Uint8Array(gx*gy), yellow:new Uint8Array(gx*gy) };\n\n    // build occupancy maps\n    for(let y=0;y<h;y+=step){\n      let row=y*w*4;\n      for(let x=0;x<w;x+=step){\n        const i=row+x*4; const r=d[i], g=d[i+1], b=d[i+2];\n        const vmax=Math.max(r,g,b); if(vmax<vcut) continue;\n        let c=null;\n        if(r>g+deltaDom && r>b+deltaDom) c='red';\n        else if(g>r+deltaDom && g>b+deltaDom) c='green';\n        else if(r>vcut-12 && g>vcut-12 && b<(vcut-yellowBlueGap) && Math.abs(r-g)<yellowRGDiff) c='yellow';\n        if(!c) continue;\n        const cx=Math.min(gx-1,Math.floor(x/cell));\n        const cy=Math.min(gy-1,Math.floor(y/cell));\n        const idx=cy*gx+cx;\n        occ[c][idx]=1;\n      }\n    }\n\n    function bfsComponents(occArr){\n      const visited=new Uint8Array(gx*gy);\n      const comps=[];\n      const qx=new Int16Array(gx*gy), qy=new Int16Array(gx*gy);\n      const dirs=[[1,0],[-1,0],[0,1],[0,-1]];\n      for(let cy=0;cy<gy;cy++){\n        for(let cx=0;cx<gx;cx++){\n          const i0=cy*gx+cx;\n          if(occArr[i0]&&!visited[i0]){\n            let head=0,tail=0;\n            qx[tail]=cx; qy[tail]=cy; tail++;\n            visited[i0]=1;\n            let sumx=0,sumy=0,cells=0;\n            while(head<tail){\n              const x=qx[head], y=qy[head]; head++;\n              sumx+=(x+0.5)*cell; sumy+=(y+0.5)*cell; cells++;\n              for(const[dx,dy] of dirs){\n                const nx=x+dx, ny=y+dy;\n                if(nx<0||ny<0||nx>=gx||ny>=gy) continue;\n                const ni=ny*gx+nx;\n                if(occArr[ni]&&!visited[ni]){\n                  visited[ni]=1; qx[tail]=nx; qy[tail]=ny; tail++;\n                }\n              }\n            }\n            comps.push({x:Math.round(sumx/cells), y:Math.round(sumy/cells), area:cells});\n          }\n        }\n      }\n      return comps;\n    }\n\n    // components per color + area threshold\n    const compsR=bfsComponents(occ.red).filter(o=>o.area>=MIN_AREA).map(o=>({...o,color:'red'}));\n    const compsG=bfsComponents(occ.green).filter(o=>o.area>=MIN_AREA).map(o=>({...o,color:'green'}));\n    const compsY=bfsComponents(occ.yellow).filter(o=>o.area>=MIN_AREA).map(o=>({...o,color:'yellow'}));\n\n    // priority: Green > Yellow > Red(with streak)\n    let selected = null;\n    let selCenters = [];\n\n    if (compsG.length){\n      selected = 'green';\n      selCenters = compsG.sort((a,b)=>b.area-a.area).slice(0,2).map(({x,y})=>({x,y}));\n      redStreak = 0; // reset red streak when higher-priority color wins\n    } else if (compsY.length){\n      selected = 'yellow';\n      selCenters = compsY.sort((a,b)=>b.area-a.area).slice(0,2).map(({x,y})=>({x,y}));\n      redStreak = 0;\n    } else {\n      // handle red persistence\n      if (compsR.length){ redStreak++; } else { redStreak = 0; }\n      if (redStreak >= RED_STREAK_REQ && compsR.length){\n        selected = 'red';\n        selCenters = compsR.sort((a,b)=>b.area-a.area).slice(0,2).map(({x,y})=>({x,y}));\n      }\n    }\n\n    const selR = selected==='red' ? selCenters : [];\n    const selG = selected==='green' ? selCenters : [];\n    const selY = selected==='yellow' ? selCenters : [];\n\n    return {\n      selected,\n      red:{count:selR.length, centers:selR},\n      green:{count:selG.length, centers:selG},\n      yellow:{count:selY.length, centers:selY},\n      counts:{r:selR.length, g:selG.length, y:selY.length}\n    };\n  }\n\n  async function stop(){ running=false; if(video){ try{video.pause();}catch(e){} } if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } status('stopped'); }\n\n  startBtn.addEventListener('click', async()=>{ await start(); });\n  stopBtn.addEventListener('click', async()=>{ await stop(); });\n  camSel.addEventListener('change', ()=>{ selectedDeviceId=camSel.value; if(running) start(); });\n  resSel.addEventListener('change', ()=>{ selectedRes=resSel.value; if(running) start(); });\n\n  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ status('getUserMedia not supported'); return; }\n  navigator.mediaDevices.getUserMedia({video:true,audio:false}).then(async s=>{ s.getTracks().forEach(t=>t.stop()); await listCams(); status('ready'); }).catch(async e=>{ console.warn(e); await listCams(); status('ready (labels hidden until permission)'); });\n})(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "x": 280,
+        "y": 80,
+        "wires": [
+            [
+                "game_logic",
+                "cpr_animation"
+            ]
+        ]
+    },
+    {
+        "id": "game_control",
+        "type": "ui_template",
+        "z": "tab_cpr_game",
+        "group": "ui_group_game_control",
+        "name": "Game Control Panel",
+        "order": 1,
+        "width": "12",
+        "height": "8",
+        "format": "<style>\n  .game-ctrl{padding:13px;background:#111;border-radius:12px;color:#eee}\n  .btn-group{display:flex;gap:12px;margin:12px 0;flex-wrap:wrap}\n  .btn{padding:12px 24px;border-radius:8px;border:none;font-weight:700;cursor:pointer;font-size:16px}\n  .btn-start{background:#34c759;color:#fff}\n  .btn-stop{background:#ff3b30;color:#fff}\n  .btn-reset{background:#ffd60a;color:#000}\n  .mode-select{margin:12px 0}\n  .mode-select label{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}\n</style>\n<div class=\"game-ctrl\">\n  <h3>เลือกโหมดเกม</h3>\n  <div class=\"mode-select\">\n    <label><input type=\"radio\" name=\"mode\" value=\"1p\" checked ng-model=\"mode\"> <span>1 คน (1 นาที)</span></label>\n    <label><input type=\"radio\" name=\"mode\" value=\"2p\" ng-model=\"mode\"> <span>2 คน (2 นาที - เปลี่ยนคนที่ 1 นาที)</span></label>\n  </div>\n  <div class=\"btn-group\">\n    <button class=\"btn btn-start\" ng-click=\"send({topic:'game_start', payload:mode})\">เริ่มเกม</button>\n    <button class=\"btn btn-stop\" ng-click=\"send({topic:'game_stop', payload:true})\">หยุดเกม</button>\n    <button class=\"btn btn-reset\" ng-click=\"send({topic:'game_reset', payload:true})\">รีเซ็ต</button>\n  </div>\n  <div style=\"margin-top:16px;opacity:0.9\">\n    <div><strong>กติกา:</strong></div>\n    <ul style=\"margin:8px 0;padding-left:20px;line-height:1.6\">\n      <li>ไฟเขียว 2 ดวง = ผ่าน (จังหวะ 100-120 ครั้ง/นาที)</li>\n      <li>มีสีส้ม/เหลือง = ปรับจังหวะ (เร็วหรือช้าไป)</li>\n      <li>มีสีแดง = FAIL ทันที (กดแรงไม่พอ)</li>\n      <li>โหมด 2 คน: เปลี่ยนคนที่ 1 นาที (ถ้าช้าจะแจ้งเตือน)</li>\n    </ul>\n  </div>\n</div>\n<script>\n(function(scope){\n  scope.mode = '1p';\n})(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 280,
+        "y": 180,
+        "wires": [
+            [
+                "game_controller"
+            ]
+        ]
+    },
+    {
+        "id": "game_controller",
+        "type": "function",
+        "z": "tab_cpr_game",
+        "name": "Game Controller",
+        "func": "let state = flow.get('gameState') || {\n  running: false,\n  mode: '1p',\n  startTime: 0,\n  elapsed: 0,\n  status: 'idle',\n  failReason: null,\n  switchTime: 60000,\n  switched: false,\n  lastSwitchCheck: 0\n};\n\nif (msg.topic === 'game_start') {\n  state.running = true;\n  state.mode = msg.payload || '1p';\n  state.startTime = Date.now();\n  state.elapsed = 0;\n  state.status = 'playing';\n  state.failReason = null;\n  state.switched = false;\n  state.lastSwitchCheck = 0;\n  flow.set('gameState', state);\n  return {topic: 'game_state', payload: state};\n}\n\nif (msg.topic === 'game_stop' || msg.topic === 'game_reset') {\n  state.running = false;\n  state.status = 'idle';\n  state.elapsed = 0;\n  state.failReason = null;\n  state.switched = false;\n  flow.set('gameState', state);\n  return {topic: 'game_state', payload: state};\n}\n\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 180,
+        "wires": [
+            [
+                "game_display",
+                "cpr_animation"
+            ]
+        ]
+    },
+    {
+        "id": "game_logic",
+        "type": "function",
+        "z": "tab_cpr_game",
+        "name": "Game Logic Engine",
+        "func": "// --- CPR Game Logic ---\nlet state = flow.get('gameState') || {running: false};\nlet lastLedType = flow.get('lastLedType') || '';\nlet soundMsg = null;\n\nif (!state.running) {\n  flow.set('lastLedType', '');\n  return null;\n}\n\nconst now = Date.now();\nstate.elapsed = now - state.startTime;\n\nconst led = msg.payload;\nconst maxTime = state.mode === '1p' ? 60000 : 120000;\nlet ledType = '';\n\n// --- LED feedback detection ---\nif (led.red > 0) {\n  ledType = 'red';\n} else if (led.green === 2) {\n  ledType = 'green2';\n} else if (led.green === 1) {\n  ledType = 'green1';\n} else if (led.yellow > 0) {\n  ledType = 'yellow';\n} else {\n  ledType = '';\n}\n\n// Only send sound if feedback type changed\nif (ledType && ledType !== lastLedType) {\n  soundMsg = {topic: 'sound', payload: ledType};\n}\nflow.set('lastLedType', ledType);\n\n// --- Game logic ---\nif (state.elapsed >= maxTime) {\n  state.running = false;\n  state.status = 'success';\n  flow.set('gameState', state);\n  flow.set('lastLedType', '');\n  return [\n    {topic: 'game_state', payload: state, feedbackType: 'success'},\n    {topic: 'sound', payload: 'win'}\n  ];\n}\n\nif (state.mode === '2p' && state.elapsed >= 60000 && !state.switched) {\n  const timeSinceSwitch = state.elapsed - 60000;\n  if (timeSinceSwitch > 5000) {\n    state.running = false;\n    state.status = 'failed';\n    state.failReason = 'เปลี่ยนคนช้าเกินไป! (ช้ากว่า 5 วินาที)';\n    flow.set('gameState', state);\n    flow.set('lastLedType', '');\n    return [\n      {topic: 'game_state', payload: state, feedbackType: 'fail'},\n      {topic: 'sound', payload: 'lose'}\n    ];\n  }\n  if (led.green > 0 || led.yellow > 0 || led.red > 0) {\n    state.switched = true;\n    state.lastSwitchCheck = now;\n  }\n}\n\nif (led.red > 0) {\n  state.running = false;\n  state.status = 'failed';\n  state.failReason = 'ตรวจพบไฟแดง! กดแรงไม่พอหรือท่าไม่ถูกต้อง';\n  flow.set('gameState', state);\n  flow.set('lastLedType', '');\n  return [\n    {topic: 'game_state', payload: state, feedbackType: 'fail'},\n    {topic: 'sound', payload: 'lose'}\n  ];\n}\n\nlet feedback = '';\nlet feedbackType = '';\nif (led.green === 2) {\n  feedback = '✅ ดีมาก! จังหวะพอดี (100-120 ครั้ง/นาที)';\n  feedbackType = 'good';\n} else if (led.green === 1) {\n  feedback = '⚠️ จังหวะใกล้เคียง เพิ่มความเร็วเล็กน้อย';\n  feedbackType = 'warn';\n} else if (led.yellow > 0) {\n  feedback = '⚠️ ปรับจังหวะ! (เร็วหรือช้าเกินไป)';\n  feedbackType = 'warn';\n} else {\n  feedback = '⏳ รอตรวจจับ...';\n  feedbackType = '';\n}\n\nstate.feedback = feedback;\nflow.set('gameState', state);\n\nconst mainMsg = {topic: 'game_state', payload: state, feedbackType};\nif (soundMsg) {\n  return [mainMsg, soundMsg];\n}\nreturn [mainMsg];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 60,
+        "wires": [
+            [
+                "game_display",
+                "cpr_animation"
+            ],
+            [
+                "sound_beep"
+            ]
+        ]
+    },
+    {
+        "id": "game_display",
+        "type": "ui_template",
+        "z": "tab_cpr_game",
+        "group": "ui_group_game_status",
+        "name": "Game Status Display",
+        "order": 1,
+        "width": "12",
+        "height": "10",
+        "format": "<style>\n  .game-status {\n    padding: 16px;\n    background: #111;\n    border-radius: 12px;\n    color: #eee\n  }\n\n  .status-box {\n    padding: 20px;\n    margin: 12px 0;\n    border-radius: 12px;\n    text-align: center;\n    font-size: 18px;\n    font-weight: 700\n  }\n\n  .status-playing {\n    background: #0a7ea4;\n    border: 2px solid #34c759\n  }\n\n  .status-success {\n    background: #1a5928;\n    border: 2px solid #34c759\n  }\n\n  .status-failed {\n    background: #5a1a1a;\n    border: 2px solid #ff3b30\n  }\n\n  .status-idle {\n    background: #2a2a2a;\n    border: 2px solid #666\n  }\n\n  .timer {\n    font-size: 48px;\n    font-weight: 900;\n    margin: 16px 0\n  }\n\n  .feedback {\n    font-size: 16px;\n    margin: 12px 0;\n    padding: 12px;\n    background: #222;\n    border-radius: 8px\n  }\n\n  .progress-bar {\n    width: 100%;\n    height: 30px;\n    background: #333;\n    border-radius: 15px;\n    overflow: hidden;\n    margin: 12px 0\n  }\n\n  .progress-fill {\n    height: 100%;\n    background: linear-gradient(90deg, #34c759, #ffd60a);\n    transition: width 0.3s\n  }\n\n  .fail-msg {\n    color: #ff3b30;\n    font-size: 20px;\n    margin: 12px 0\n  }\n\n  .switch-warn {\n    background: #ff9500;\n    color: #000;\n    padding: 12px;\n    border-radius: 8px;\n    margin: 12px 0;\n    font-weight: 700\n  }\n\n  /* แยก class สำหรับ pulse GIF ในหน้า status */\n  .pulse-animation-wrap {\n    display: flex;\n    justify-content: center;\n    align-items: center;\n    height: 120px;\n    /* ขนาดเล็กกว่า */\n    width: 240px;\n    border-radius: 12px;\n    margin: 12px 0;\n  }\n\n  .pulse-animation-gif {\n    max-width: 90%;\n    max-height: 90%;\n    object-fit: contain;\n    align-items: center;\n    display: none;\n  }\n\n  .pulse-waiting-text {\n    color: #fff;\n    font-size: 18px;\n    /* ตัวอักษรเล็กกว่า */\n    font-weight: bold;\n    text-align: center;\n  }\n</style>\n<div class=\"game-status\">\n  <div class=\"status-box\" ng-class=\"{\n    'status-playing': msg.payload.status==='playing',\n    'status-success': msg.payload.status==='success',\n    'status-failed': msg.payload.status==='failed',\n    'status-idle': msg.payload.status==='idle'\n  }\">\n    <div ng-if=\"msg.payload.status==='idle'\">🎮 กรุณาเลือกโหมดและกดเริ่มเกม</div>\n    <div ng-if=\"msg.payload.status==='playing'\">🏃 กำลังเล่น - โหมด {{msg.payload.mode==='1p'?'1 คน':'2 คน'}}</div>\n    <div ng-if=\"msg.payload.status==='success'\">🎉 ผ่าน! ทำได้ดีมาก</div>\n    <div ng-if=\"msg.payload.status==='failed'\">❌ ไม่ผ่าน</div>\n  </div>\n\n  <div class=\"pulse-animation-wrap\">\n    <img id=\"pulseGif\" class=\"pulse-animation-gif\" src=\"https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3OHludmwzdHR4aWNlcXhyYXpuZHVldWM3bWdjNmhuZWh4ZTR6ZGFmdiZlcD12MV9naWZzX3JlbGF0ZWQmY3Q9Zw/VGK2WUT3amXjG/giphy.gif\" alt=\"Pulse Rate Animation\">\n    <div id=\"pulseWaitingText\" class=\"pulse-waiting-text\">waiting...</div>\n  </div>\n\n  <div ng-if=\"msg.payload.running\">\n    <div class=\"timer\">{{formatTime(msg.payload.elapsed)}}</div>\n    <div class=\"progress-bar\">\n      <div class=\"progress-fill\" ng-style=\"{width: getProgress(msg.payload) + '%'}\"></div>\n    </div>\n    <div class=\"feedback\">{{msg.payload.feedback || 'กำลังตรวจจับ...'}}</div>\n\n    <div ng-if=\"msg.payload.mode==='2p' && msg.payload.elapsed >= 60000 && !msg.payload.switched\" class=\"switch-warn\">\n      ⚠️ ถึงเวลาเปลี่ยนคน! กรุณาเปลี่ยนภายใน 5 วินาที\n    </div>\n  </div>\n\n  <div ng-if=\"msg.payload.status==='failed'\" class=\"fail-msg\">\n    {{msg.payload.failReason}}\n  </div>\n\n  <div ng-if=\"msg.payload.status==='success'\" style=\"margin-top:16px;font-size:16px\">\n    ⏱️ เวลาที่ใช้: {{formatTime(msg.payload.elapsed)}}<br>\n    📊 โหมด: {{msg.payload.mode==='1p'?'1 คน (1 นาที)':'2 คน (2 นาที)'}}\n  </div>\n</div>\n\n<script>\n  (function(scope){\n  scope.formatTime = function(ms) {\n    if (!ms) return '00:00';\n    const sec = Math.floor(ms / 1000);\n    const min = Math.floor(sec / 60);\n    const s = sec % 60;\n    return min.toString().padStart(2,'0') + ':' + s.toString().padStart(2,'0');\n  };\n  \n  scope.getProgress = function(state) {\n    if (!state || !state.running) return 0;\n    const maxTime = state.mode === '1p' ? 60000 : 120000;\n    return Math.min(100, (state.elapsed / maxTime) * 100);\n  };\n  \n  // Auto-update timer\n  let interval = setInterval(function(){\n    if (scope.msg && scope.msg.payload && scope.msg.payload.running) {\n      scope.$apply();\n    }\n  }, 100);\n  \n  scope.$on('$destroy', function(){\n    if (interval) clearInterval(interval);\n  });\n\n  const pulseGif = document.getElementById('pulseGif');\n  const pulseWaitingText = document.getElementById('pulseWaitingText');\n  let currentPulseState = 'waiting';\n\n  function setPulseState(state) {\n    if (state === currentPulseState) return;\n    currentPulseState = state;\n\n    if (state === 'playing') {\n      pulseGif.style.display = 'block';\n      pulseWaitingText.style.display = 'none';\n      pulseGif.src = pulseGif.src; // Restart GIF\n    } else {\n      pulseGif.style.display = 'none';\n      pulseWaitingText.style.display = 'block';\n      pulseWaitingText.textContent = 'waiting...';\n    }\n  }\n\n  setPulseState('waiting');\n\n  scope.$watch('msg', function(msg) {\n    if (msg && msg.payload) {\n      const status = msg.payload.status;\n      if (status === 'playing') {\n        setPulseState('playing');\n      } else {\n        setPulseState('waiting');\n      }\n    }\n  });\n})(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 920,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "timer_tick",
+        "type": "inject",
+        "z": "tab_cpr_game",
+        "name": "Timer Tick (100ms)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "0.1",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "timer_tick",
+        "payload": "",
+        "payloadType": "date",
+        "x": 160,
+        "y": 280,
+        "wires": [
+            [
+                "timer_update"
+            ]
+        ]
+    },
+    {
+        "id": "timer_update",
+        "type": "function",
+        "z": "tab_cpr_game",
+        "name": "Update Timer",
+        "func": "let state = flow.get('gameState');\n\nif (!state || !state.running) {\n  return null;\n}\n\nconst now = Date.now();\nconst maxTime = state.mode === '1p' ? 60000 : 120000;\nstate.elapsed = Math.min(now - state.startTime, maxTime);\n\nflow.set('gameState', state);\nreturn {topic: 'game_state', payload: state};",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 280,
+        "wires": [
+            [
+                "game_display",
+                "cpr_animation"
+            ]
+        ]
+    },
+    {
+        "id": "sound_beep",
+        "type": "ui_template",
+        "z": "tab_cpr_game",
+        "group": "ui_group_game_status",
+        "name": "Sound Effects",
+        "order": 2,
+        "width": "12",
+        "height": "1",
+        "format": "<div style=\"padding:8px;background:#111;border-radius:8px;color:#eee;text-align:center\">\n  <label style=\"display:flex;align-items:center;justify-content:center;gap:8px\">\n    <input type=\"checkbox\" ng-model=\"soundEnabled\" ng-init=\"soundEnabled=true\"> \n    <span>🔊 เปิดเสียงเตือน</span>\n  </label>\n  <button id=\"testSoundBtn\" style=\"margin-left:16px;padding:6px 18px;border-radius:8px;background:#34c759;color:#fff;border:none;font-weight:700;cursor:pointer\">ทดสอบเสียง</button>\n</div>\n<!-- external audio elements (preloaded) -->\n<audio id=\"externalAudio\" preload=\"auto\"></audio>\n<audio id=\"externalAudioWin\" preload=\"auto\"></audio>\n<script>\n  (function(scope){\n  let ac = null;\n  let audioReady = false;\n  let externalAudio = document.getElementById('externalAudio');\n  let externalAudioWin = document.getElementById('externalAudioWin');\n  const EXTERNAL_URL = 'https://cdn.discordapp.com/attachments/1427873543273840660/1427877236496793740/Heartbeatstop1.mp3?ex=68f075cd&is=68ef244d&hm=6c27ea98e55a1e5dd9b7a42f25ccb44c005ae8130d1b8db49794c48ec09a351c&';\n  // put your preferred win-sound MP3 URL here\n  const EXTERNAL_URL_WIN = 'https://cdn.discordapp.com/attachments/1427873543273840660/1427885563658113104/copy_3C8824F0-1884-426F-B7F3-7FA3D6689B07.mp3?ex=68f07d8f&is=68ef2c0f&hm=0316abad5552647a23f1baa0e8791e4937edfa7af2b927df48f14a5dc75e96fe&';\n\n  // default external volume (0.0 - 1.0)\n  let externalVolume = 0.25; // 25% default -- controls both lose and win external sounds\n\n  function unlockAudio() {\n    if (audioReady) return;\n    try {\n      ac = new (window.AudioContext || window.webkitAudioContext)();\n      const o = ac.createOscillator();\n      const g = ac.createGain();\n      o.connect(g); g.connect(ac.destination);\n      g.gain.value = 0.0001;\n      o.start(); o.stop(ac.currentTime + 0.05);\n      // prepare external audio for playback\n      try {\n        externalAudio.src = EXTERNAL_URL;\n        externalAudio.preload = 'auto';\n        externalAudio.volume = externalVolume;\n        externalAudio.load();\n      } catch(e) { console.warn('external audio prep failed', e); }\n      try {\n        externalAudioWin.src = EXTERNAL_URL_WIN;\n        externalAudioWin.preload = 'auto';\n        externalAudioWin.volume = externalVolume;\n        externalAudioWin.load();\n      } catch(e) { console.warn('external win audio prep failed', e); }\n      audioReady = true;\n    } catch(e) { console.warn('Audio unlock failed:', e); }\n  }\n\n  document.addEventListener('click', function(e) {\n    if (e.target && e.target.classList && e.target.classList.contains('btn-start')) {\n      unlockAudio();\n    }\n  }, true);\n\n  // create simple external volume slider UI (inserted programmatically to keep template tidy)\n  document.addEventListener('DOMContentLoaded', function(){\n    try {\n      const container = document.querySelector('#testSoundBtn').parentElement;\n      const volLabel = document.createElement('label');\n      volLabel.style = 'display:flex;align-items:center;gap:8px;margin-left:12px;';\n      volLabel.innerHTML = '<span style=\"color:#eee\">🔉 External</span>';\n      const vol = document.createElement('input');\n      vol.type = 'range'; vol.min = 0; vol.max = 100; vol.value = Math.round(externalVolume*100);\n      vol.id = 'extVol'; vol.style = 'vertical-align:middle';\n      vol.addEventListener('input', function(e){\n        externalVolume = parseInt(e.target.value,10)/100;\n        if (externalAudio) externalAudio.volume = externalVolume;\n        if (externalAudioWin) externalAudioWin.volume = externalVolume;\n      });\n      volLabel.appendChild(vol);\n      container.insertBefore(volLabel, document.getElementById('testSoundBtn'));\n    } catch(e){/* non-blocking */}\n  });\n\n  document.getElementById('testSoundBtn').addEventListener('click', function(){\n    unlockAudio();\n    playTest();\n  });\n\n  function playSound(freq, duration, type) {\n    if (!scope.soundEnabled || !audioReady) return;\n    try {\n      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();\n      const o = ac.createOscillator();\n      const g = ac.createGain();\n      o.type = type || 'sine';\n      o.frequency.value = freq;\n      o.connect(g);\n      g.connect(ac.destination);\n      const t = ac.currentTime;\n      g.gain.setValueAtTime(0.0001, t);\n      g.gain.exponentialRampToValueAtTime(0.08, t + 0.01);\n      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);\n      o.start(t);\n      o.stop(t + duration + 0.01);\n    } catch(e) {\n      console.warn('Sound error:', e);\n    }\n  }\n\n  function playTest() {\n    playSound(440, 0.3, 'sine');\n    setTimeout(function(){ playSound(660, 0.2, 'square'); }, 350);\n  }\n  function playGreen2() {\n    playSound(659, 0.12, 'triangle');\n    setTimeout(() => playSound(784, 0.12, 'triangle'), 120);\n  }\n  function playGreen1() {\n    playSound(440, 0.12, 'triangle');\n    setTimeout(() => playSound(659, 0.12, 'triangle'), 120);\n  }\n  function playYellow() {\n    playSound(440, 0.1, 'square');\n    setTimeout(() => playSound(440, 0.1, 'square'), 150);\n  }\n\n  function playExternalOnce() {\n    if (!scope.soundEnabled) return;\n    try {\n      if (!externalAudio) externalAudio = new Audio(EXTERNAL_URL);\n      externalAudio.pause();\n      try { externalAudio.currentTime = 0; } catch(e){}\n      externalAudio.volume = externalVolume;\n      const p = externalAudio.play();\n      if (p && p.catch) p.catch(e=>console.warn('external play failed', e));\n    } catch(e) { console.warn('playExternalOnce error', e); }\n  }\n  function playExternalWinOnce() {\n    if (!scope.soundEnabled) return;\n    try {\n      if (!externalAudioWin) externalAudioWin = new Audio(EXTERNAL_URL_WIN);\n      externalAudioWin.pause();\n      try { externalAudioWin.currentTime = 0; } catch(e){}\n      externalAudioWin.volume = externalVolume;\n      const p = externalAudioWin.play();\n      if (p && p.catch) p.catch(e=>console.warn('external win play failed', e));\n    } catch(e) { console.warn('playExternalWinOnce error', e); }\n  }\n\n  function playRed() { playExternalOnce(); }\n  function playWin() { playExternalWinOnce(); }\n  function playLose() { playExternalOnce(); }\n\n  scope.$watch('msg', function(msg) {\n    if (!msg) return;\n    if (msg.topic === 'sound') {\n      unlockAudio();\n      switch(msg.payload) {\n        case 'green2': playGreen2(); break;\n        case 'green1': playGreen1(); break;\n        case 'yellow': playYellow(); break;\n        case 'red': playRed(); break;\n        case 'win': playWin(); break;\n        case 'lose': playLose(); break;\n      }\n    }\n  });\n})(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 760,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "game_logger",
+        "type": "function",
+        "z": "tab_cpr_game",
+        "name": "Game Logger",
+        "func": "// บันทึก log ของเกมแต่ละครั้ง\nif (msg.topic === 'game_state' && msg.payload) {\n  const state = msg.payload;\n  \n  if (state.status === 'success' || state.status === 'failed') {\n    const log = {\n      timestamp: new Date().toISOString(),\n      mode: state.mode,\n      status: state.status,\n      elapsed: state.elapsed,\n      failReason: state.failReason || null\n    };\n    \n    let history = flow.get('gameHistory') || [];\n    history.push(log);\n    \n    // เก็บแค่ 50 เกมล่าสุด\n    if (history.length > 50) {\n      history = history.slice(-50);\n    }\n    \n    flow.set('gameHistory', history);\n    \n    return {topic: 'game_log', payload: log};\n  }\n}\n\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 380,
+        "wires": [
+            [
+                "debug_log"
+            ]
+        ]
+    },
+    {
+        "id": "debug_log",
+        "type": "debug",
+        "z": "tab_cpr_game",
+        "name": "Game Log",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 720,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "comment_instructions",
+        "type": "comment",
+        "z": "tab_cpr_game",
+        "name": "CPR Training Game - คำแนะนำการใช้งาน",
+        "info": "## วิธีใช้งาน:\n\n1. กด 'Start Camera' เพื่อเปิดกล้อง\n2. เลือกโหมดเกม (1 คน หรือ 2 คน)\n3. กด 'เริ่มเกม' เพื่อเริ่มนับเวลา\n4. เริ่มกด CPR บนหุ่นฝึก\n5. ระบบจะตรวจจับไฟ LED:\n   - เขียว 2 ดวง = ผ่าน (100-120 ครั้ง/นาที)\n   - ส้ม/เหลือง = ปรับจังหวะ\n   - แดง = FAIL ทันที\n6. โหมด 2 คน: เปลี่ยนคนที่ 1 นาที (ภายใน 5 วินาที)\n\n## ส่วนประกอบ:\n- Camera Feed: แสดงภาพกล้องและตรวจจับ LED\n- Game Control: เลือกโหมดและควบคุมเกม\n- Game Status: แสดงสถานะเกม เวลา และข้อเสนอแนะ\n- Statistics: สถิติการเล่นทั้งหมด",
+        "x": 220,
+        "y": 20,
+        "wires": []
+    },
+    {
+        "id": "ui_group_cpr_animation",
+        "type": "ui_group",
+        "name": "CPR Animation",
+        "tab": "ui_tab_game",
+        "order": 1,
+        "disp": true,
+        "width": "24",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_game_cam",
+        "type": "ui_group",
+        "name": "Camera Feed",
+        "tab": "ui_tab_game",
+        "order": 4,
+        "disp": true,
+        "width": "24",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_game_control",
+        "type": "ui_group",
+        "name": "Game Control",
+        "tab": "ui_tab_game",
+        "order": 2,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_game_status",
+        "type": "ui_group",
+        "name": "Game Status",
+        "tab": "ui_tab_game",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "ui_tab_game",
+        "type": "ui_tab",
+        "name": "CPR Game",
+        "icon": "gamepad",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "d0632f86b4536db2",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
